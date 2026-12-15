@@ -1,0 +1,23 @@
+name: Release checks
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.23'
+      - run: go test -race ./... && go vet ./... && go build .
+        working-directory: server
+      - run: bun install
+      - run: bun run check
+      - run: bun run build
+      - run: bunx expo install --check
+        working-directory: mobile-app
+      - run: bunx expo export --platform android
+        working-directory: mobile-app

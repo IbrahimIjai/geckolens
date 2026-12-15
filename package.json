@@ -1,0 +1,18 @@
+{
+  "name": "geckolens",
+  "private": true,
+  "workspaces": [
+    "mobile-app",
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "bun run --filter geckolens-mobile-app dev",
+    "server": "bun run --filter geckolens-server dev",
+    "test": "bun run --filter geckolens-server test",
+    "check": "bun run --filter geckolens-mobile-app check && bun run --filter geckolens-web check",
+    "web": "bun run --filter geckolens-web dev",
+    "build": "bun run --filter geckolens-web build && bun run --filter geckolens-server build",
+    "smoke": "node scripts/smoke.mjs"
+  }
+}
