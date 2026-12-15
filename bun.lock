@@ -10,6 +10,7 @@
       "version": "1.0.0",
       "dependencies": {
         "@expo/metro-runtime": "~6.1.2",
+        "@expo/vector-icons": "^15.1.1",
         "@react-native-async-storage/async-storage": "2.2.0",
         "@solana-mobile/mobile-wallet-adapter-protocol": "3.0.3",
         "@solana/web3.js": "^1.99.0",

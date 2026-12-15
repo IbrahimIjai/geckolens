@@ -16,11 +16,11 @@ export default function RootLayout() {
         identity={identity}
       >
         <ShareIntentProvider>
-          <StatusBar style="light" />
+          <StatusBar style="dark" />
           <Stack
             screenOptions={{
               headerShown: false,
-              contentStyle: { backgroundColor: "#0d1410" },
+              contentStyle: { backgroundColor: "#f9f8ef" },
             }}
           />
         </ShareIntentProvider>
