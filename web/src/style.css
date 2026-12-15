@@ -359,3 +359,79 @@ form button {
     transition: none;
   }
 }
+.releases {
+  max-width: 920px;
+  margin: clamp(40px, 6vw, 88px) auto;
+  min-height: 58vh;
+}
+.releases h1 {
+  font-size: clamp(40px, 6vw, 76px);
+}
+.releases section {
+  margin: 30px 0;
+}
+.download {
+  background: var(--ink);
+  color: var(--paper);
+  padding: clamp(22px, 4vw, 44px);
+  border-radius: 22px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 22px;
+}
+.download > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.download small {
+  color: var(--lime);
+}
+.download p {
+  max-width: 42ch;
+  color: #dbe4d7;
+}
+.download .cta {
+  color: var(--ink);
+  margin: 14px 0;
+  border-color: var(--lime);
+}
+.download summary {
+  cursor: pointer;
+}
+.download code {
+  display: block;
+  margin-top: 10px;
+  user-select: all;
+}
+.releases ol {
+  padding-left: 1.4em;
+  line-height: 1.9;
+}
+.release-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 0;
+  border-bottom: 1px solid #11221840;
+  overflow-wrap: anywhere;
+}
+.release-row b {
+  white-space: nowrap;
+}
+.archive {
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 650px) {
+  .download img {
+    display: none;
+  }
+  .releases h1 em {
+    display: block;
+  }
+  .download .cta {
+    font-size: 16px;
+  }
+}

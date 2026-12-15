@@ -1,0 +1,4 @@
+.env*
+bin/
+testdata/
+*_test.go

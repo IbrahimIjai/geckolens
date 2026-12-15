@@ -10,3 +10,5 @@ server/bin/
 *.keystore
 .DS_Store
 /mobile-app/android/
+
+.vercel/

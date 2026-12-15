@@ -1,3 +1,5 @@
+import { Link, useMatch } from "react-router-dom";
+import Releases from "./Releases";
 import { useRef } from "react";
 import closes from "./sol-closes.json";
 
@@ -93,6 +95,7 @@ function Report() {
   );
 }
 export default function App() {
+  const releases = useMatch("/apk");
   const report = useRef<HTMLDialogElement>(null);
   return (
     <>
@@ -102,7 +105,11 @@ export default function App() {
           GeckoLens
         </a>
         <nav>
-          <a href="#how">How it works</a>
+          {releases ? (
+            <Link to="/">Back home</Link>
+          ) : (
+            <Link to="/apk">Android APK</Link>
+          )}
           <span>
             <svg width="20" height="18" viewBox="0 0 20 18" aria-hidden>
               <path
@@ -114,97 +121,101 @@ export default function App() {
           </span>
         </nav>
       </header>
-      <main>
-        <section className="hero wrap">
-          <div className="copy">
-            <small>
-              <i />
-              Solana token fact-checker
-            </small>
-            <h1>
-              Check the claim.
-              <br />
-              <em>
-                See the proof.
-                <svg
-                  viewBox="0 0 440 26"
-                  preserveAspectRatio="none"
-                  aria-hidden
-                >
-                  <path
-                    d="M1 16Q174 -8 439 9L418 17Q185 8 9 26Z"
-                    fill="#b4ee37"
-                  />
-                </svg>
-              </em>
-            </h1>
-            <p>
-              Turn a crypto screenshot into a fact check. Verify Solana token
-              prices and liquidity against CoinGecko data, right from Android.
-            </p>
-            {apk ? (
-              <a href={apk} className="cta" download>
-                Download Android APK <Arrow />
-              </a>
-            ) : (
-              <button
-                className="cta"
-                onClick={() => report.current?.showModal()}
-              >
-                View sample report <Arrow />
-              </button>
-            )}
-            <div className="privacy">
-              <svg
-                viewBox="0 0 20 20"
-                width="17"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                aria-hidden
-              >
-                <rect x="4" y="8" width="12" height="10" rx="2" />
-                <path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2M10 12v3" />
-              </svg>
-              Screenshots stay on your device
-            </div>
-          </div>
-          <div className="art">
-            <img
-              src="/gecko.png"
-              alt="A spotted gecko examining a chart through a magnifying glass"
-              fetchPriority="high"
-              width="1254"
-              height="1254"
-            />
-          </div>
-        </section>
-        <section id="how" aria-label="How it works">
-          <div className="wrap steps">
-            {steps.map(([title, body, path], index) => (
-              <article key={title}>
-                <div className="step">
+      {releases ? (
+        <Releases />
+      ) : (
+        <main>
+          <section className="hero wrap">
+            <div className="copy">
+              <small>
+                <i />
+                Solana token fact-checker
+              </small>
+              <h1>
+                Check the claim.
+                <br />
+                <em>
+                  See the proof.
                   <svg
-                    viewBox="0 0 24 24"
-                    width="30"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
+                    viewBox="0 0 440 26"
+                    preserveAspectRatio="none"
                     aria-hidden
                   >
-                    <path d={path} />
+                    <path
+                      d="M1 16Q174 -8 439 9L418 17Q185 8 9 26Z"
+                      fill="#b4ee37"
+                    />
                   </svg>
-                  <small>Step 0{index + 1}</small>
-                </div>
-                <h2>{title}</h2>
-                <p>{body}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-      </main>
+                </em>
+              </h1>
+              <p>
+                Turn a crypto screenshot into a fact check. Verify Solana token
+                prices and liquidity against CoinGecko data, right from Android.
+              </p>
+              {apk ? (
+                <a href="/apk" className="cta">
+                  Download Android APK <Arrow />
+                </a>
+              ) : (
+                <button
+                  className="cta"
+                  onClick={() => report.current?.showModal()}
+                >
+                  View sample report <Arrow />
+                </button>
+              )}
+              <div className="privacy">
+                <svg
+                  viewBox="0 0 20 20"
+                  width="17"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  aria-hidden
+                >
+                  <rect x="4" y="8" width="12" height="10" rx="2" />
+                  <path d="M6.5 8V6a3.5 3.5 0 0 1 7 0v2M10 12v3" />
+                </svg>
+                Screenshots stay on your device
+              </div>
+            </div>
+            <div className="art">
+              <img
+                src="/gecko.png"
+                alt="A spotted gecko examining a chart through a magnifying glass"
+                fetchPriority="high"
+                width="1254"
+                height="1254"
+              />
+            </div>
+          </section>
+          <section id="how" aria-label="How it works">
+            <div className="wrap steps">
+              {steps.map(([title, body, path], index) => (
+                <article key={title}>
+                  <div className="step">
+                    <svg
+                      viewBox="0 0 24 24"
+                      width="30"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      aria-hidden
+                    >
+                      <path d={path} />
+                    </svg>
+                    <small>Step 0{index + 1}</small>
+                  </div>
+                  <h2>{title}</h2>
+                  <p>{body}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        </main>
+      )}
       <footer className="wrap">
         <b>GeckoLens</b>
         <span>

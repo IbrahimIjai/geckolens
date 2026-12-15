@@ -2,6 +2,10 @@
   "build": {
     "preview": {
       "distribution": "internal",
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_URL": "https://thegeckolens.vercel.app"
+      },
       "android": {
         "buildType": "apk"
       }

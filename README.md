@@ -58,7 +58,7 @@ bunx expo run:android
 bun run web
 ```
 
-The Android emulator uses `http://10.0.2.2:8080`; a real phone uses your computer's LAN IP or `adb reverse tcp:8080 tcp:8080` with `http://127.0.0.1:8080`. For release, set `EXPO_PUBLIC_API_URL` to your HTTPS API and `EXPO_PUBLIC_APP_URL` to your public landing URL. Release builds disable cleartext and require HTTPS. The web site accepts `VITE_APK_URL` at build time to enable its APK download link.
+The Android emulator uses `http://10.0.2.2:8080`; a real phone uses your computer's LAN IP or `adb reverse tcp:8080 tcp:8080` with `http://127.0.0.1:8080`. For release, set `EXPO_PUBLIC_API_URL` to your HTTPS API and `EXPO_PUBLIC_APP_URL` to your public landing URL. Release builds disable cleartext and require HTTPS. The Android releases page at `/apk` lists GitHub releases with APK assets. See [release instructions](RELEASE.md) before publishing.
 
 ## How it works
 
