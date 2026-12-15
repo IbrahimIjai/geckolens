@@ -1,6 +1,18 @@
-const base = (
-  process.env.EXPO_PUBLIC_API_URL || "http://10.0.2.2:8080"
-).replace(/\/$/, "");
+function developmentApi() {
+  if (process.env.NODE_ENV === "development") {
+    const { default: constants } =
+      require("expo-constants") as typeof import("expo-constants");
+    const host = constants.expoConfig?.hostUri?.split(":")[0];
+    if (host && /^(10\.|192\.168\.|172\.(1[6-9]|2[0-9]|3[01])\.)/.test(host)) {
+      return `http://${host}:8080`;
+    }
+  }
+  return "http://10.0.2.2:8080";
+}
+const base = (process.env.EXPO_PUBLIC_API_URL || developmentApi()).replace(
+  /\/$/,
+  "",
+);
 export type Pool = {
   address: string;
   name: string;

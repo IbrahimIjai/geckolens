@@ -346,6 +346,8 @@ form button {
     margin-top: 10px;
   }
   footer {
+    flex-direction: column;
+    gap: 6px;
     font-size: 12px;
   }
 }

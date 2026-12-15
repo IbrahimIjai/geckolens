@@ -20,12 +20,13 @@ The folder convention follows [Pocket](https://github.com/IbrahimIjai/pocket-app
 
 ## Run locally
 
-Requirements: Bun, Go 1.22+, Android SDK/JDK 17, emulator or Android phone, and a CoinGecko Demo or Pro API key. A native build is required (not Expo Go).
+Requirements: Bun, Go 1.22+, Android SDK/JDK 17, emulator or Android phone, and a CoinGecko Demo or Pro API key. Expo Go for SDK 58 supports the text-only preview. Use a native build for local OCR, incoming shares and wallet signing.
 
 ```bash
 bun install
 cp server/.env.example server/.env
-cp mobile-app/.env.example mobile-app/.env
+# Optional for a custom server URL
+# cp mobile-app/.env.example mobile-app/.env
 ```
 
 Set `CG_API_KEY` in `server/.env`. Use `CG_PLAN=demo` for Demo keys, `pro` for paid keys. Then in separate terminals:
@@ -38,7 +39,15 @@ go run .
 ```
 
 ```bash
-# Android (from repository root)
+# Expo Go preview on the same Wi-Fi (from repository root)
+cd mobile-app
+bunx expo start --go --clear
+```
+
+The preview uses the private IPv4 address of the Metro host on port 8080. Set `EXPO_PUBLIC_API_URL` in `mobile-app/.env` to override it. Paste a claim to test token selection, verification and saved reports.
+
+```bash
+# Full native Android app (from repository root)
 cd mobile-app
 bunx expo install --check
 bunx expo run:android
@@ -65,7 +74,7 @@ The Go server searches Solana pools, checks pool membership, reads USD reserves 
 
 ## How Solana Mobile is used
 
-The original app was independently authored. During release preparation we generated the [official Expo Web3.js Minimal starter](https://github.com/solana-mobile/templates/tree/main/mobile/expo-web3js-minimal) using Solana Mobile CLI 0.7.0 and integrated its entry point, crypto polyfill, Metro configuration and wallet provider into the existing Bun workspace. The provider uses a single devnet connection. We kept Expo 54 for share-intent compatibility instead of adopting the template’s Expo 58. The [track](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data) requires starting from a template. Eligibility after migration remains unconfirmed.
+The original app was independently authored. During release preparation we generated the [official Expo Web3.js Minimal starter](https://github.com/solana-mobile/templates/tree/main/mobile/expo-web3js-minimal) using Solana Mobile CLI 0.7.0 and integrated its entry point, crypto polyfill, Metro configuration and wallet provider into the existing Bun workspace. The provider uses a single devnet connection. The app uses Expo SDK 58 and expo-share-intent 9. The [track](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data) requires starting from a template. Eligibility after migration remains unconfirmed.
 
 The connect and sign actions use Mobile Wallet Adapter through Wallet UI. The server verifies Ed25519 over the UTF-8 string `GeckoLens report SHA-256: ` followed by the lowercase report digest. Anyone checking shared evidence should recompute the SHA-256 of the exact canonical string and verify the signature. Signing only attests to that digest.
 

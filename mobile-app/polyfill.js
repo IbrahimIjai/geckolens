@@ -1,3 +1,6 @@
-import { install } from 'react-native-quick-crypto'
+import { isRunningInExpoGo } from 'expo'
 
-install()
+// Quick Crypto is bundled only in GeckoLens native builds.
+if (!isRunningInExpoGo()) {
+  require('react-native-quick-crypto').install()
+}

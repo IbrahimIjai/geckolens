@@ -29,7 +29,9 @@
             "usesCleartextTraffic": false
           }
         }
-      ]
+      ],
+      "expo-status-bar",
+      "expo-font"
     ],
     "experiments": {
       "typedRoutes": false

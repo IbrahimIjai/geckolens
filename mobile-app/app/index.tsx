@@ -13,9 +13,9 @@ import {
 import Feather from "@expo/vector-icons/Feather";
 import { SafeAreaView } from "react-native-safe-area-context";
 import * as ImagePicker from "expo-image-picker";
-import { recognizeText } from "expo-ocr-kit";
-import { useShareIntentContext } from "expo-share-intent";
-import { useMobileWallet } from "@wallet-ui/react-native-web3js";
+import { isRunningInExpoGo } from "expo";
+import type { useShareIntentContext } from "expo-share-intent";
+import type { useMobileWallet } from "@wallet-ui/react-native-web3js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { api, Pool, Report } from "../lib/api";
 import { hints, Kind } from "../lib/claims";
@@ -46,9 +46,27 @@ type Stage = (typeof stages)[number];
 type RecordEntry = { report: Report; signature: string; pair?: string };
 const flow = stages.slice(1, 5);
 export default function Home() {
+  return isRunningInExpoGo() ? <Workflow /> : <NativeWorkflow />;
+}
+
+function NativeWorkflow() {
+  const { useMobileWallet } =
+    require("@wallet-ui/react-native-web3js") as typeof import("@wallet-ui/react-native-web3js");
+  const { useShareIntentContext } =
+    require("expo-share-intent") as typeof import("expo-share-intent");
   const wallet = useMobileWallet();
-  const { hasShareIntent, shareIntent, resetShareIntent } =
-    useShareIntentContext();
+  const incoming = useShareIntentContext();
+  return <Workflow wallet={wallet} incoming={incoming} />;
+}
+
+function Workflow({
+  wallet,
+  incoming,
+}: {
+  wallet?: ReturnType<typeof useMobileWallet>;
+  incoming?: ReturnType<typeof useShareIntentContext>;
+}) {
+  const preview = !incoming;
   const [stage, setStage] = useState<Stage>("Scan"),
     [busy, setBusy] = useState(""),
     [error, setError] = useState("");
@@ -115,19 +133,22 @@ export default function Home() {
     go("Review text");
   }
   async function scan(uri: string) {
+    const { recognizeText } =
+      require("expo-ocr-kit") as typeof import("expo-ocr-kit");
     const result = await recognizeText(uri);
     start(result.text);
     if (!result.text.trim())
       setError("No text found. Type the claim or try a clearer screenshot.");
   }
   useEffect(() => {
-    if (!hasShareIntent || busy) return;
+    if (!incoming?.hasShareIntent || busy) return;
+    const { shareIntent, resetShareIntent } = incoming;
     const file = shareIntent.files?.[0];
     resetShareIntent();
     if (file?.path)
       void work("Reading screenshot on device…", () => scan(file.path));
     else start(shareIntent.text || shareIntent.webUrl || "");
-  }, [hasShareIntent, shareIntent, busy]);
+  }, [incoming, busy]);
   function pick() {
     void work("Opening screenshot…", async () => {
       const result = await ImagePicker.launchImageLibraryAsync({
@@ -304,22 +325,35 @@ export default function Home() {
         {home && (
           <>
             <Hero />
-            <Action icon="maximize" label="Scan a screenshot" onPress={pick} />
+            {!preview && (
+              <Action
+                icon="maximize"
+                label="Scan a screenshot"
+                onPress={pick}
+              />
+            )}
             <Action
-              secondary
+              secondary={!preview}
               icon="type"
               label="Paste a claim"
               onPress={() => start("")}
             />
-            <View style={[s.row, { justifyContent: "center" }]}>
-              <Feather name="lock" size={14} color={muted} />
-              <Text style={s.hint}>Screenshots stay on your device</Text>
-            </View>
+            {!preview && (
+              <View style={[s.row, { justifyContent: "center" }]}>
+                <Feather name="lock" size={14} color={muted} />
+                <Text style={s.hint}>Screenshots stay on your device</Text>
+              </View>
+            )}
             <View style={[s.dark, s.row, { padding: 15 }]}>
-              <Feather name="share-2" color={lime} size={20} />
+              <Feather
+                name={preview ? "info" : "share-2"}
+                color={lime}
+                size={20}
+              />
               <Text style={[s.hint, { color: paper, flex: 1 }]}>
-                In another app? Tap Share and choose GeckoLens to check an image
-                or text.
+                {preview
+                  ? "Expo Go preview · Paste a claim to check it. Scanning, incoming shares and wallet signing need a native build."
+                  : "In another app? Tap Share and choose GeckoLens to check an image or text."}
               </Text>
             </View>
           </>
@@ -349,12 +383,14 @@ export default function Home() {
               disabled={!text.trim()}
               onPress={extract}
             />
-            <Action
-              icon="image"
-              secondary
-              label="Choose another image"
-              onPress={pick}
-            />
+            {!preview && (
+              <Action
+                icon="image"
+                secondary
+                label="Choose another image"
+                onPress={pick}
+              />
+            )}
           </>
         )}
         {stage === "Identify token" && (
@@ -536,6 +572,10 @@ export default function Home() {
                   {JSON.parse(signature).address}
                 </Text>
               </View>
+            ) : !wallet ? (
+              <Text style={s.hint}>
+                Wallet signing requires a native build.
+              </Text>
             ) : (
               <Action
                 icon="edit-3"

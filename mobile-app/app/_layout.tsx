@@ -1,30 +1,25 @@
-// Adapted from expo-web3js-minimal for a single devnet connection.
+import { isRunningInExpoGo } from "expo";
 import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import { ShareIntentProvider } from "expo-share-intent";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MobileWalletProvider } from "@wallet-ui/react-native-web3js";
 
-const queryClient = new QueryClient();
-const identity = { name: "GeckoLens", uri: process.env.EXPO_PUBLIC_APP_URL };
+// Avoid evaluating native wallet and share modules in the Expo Go client.
+const Providers = isRunningInExpoGo()
+  ? null
+  : (
+      require("../components/native-providers") as typeof import("../components/native-providers")
+    ).default;
+
 export default function RootLayout() {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <MobileWalletProvider
-        chain="solana:devnet"
-        endpoint="https://api.devnet.solana.com"
-        identity={identity}
-      >
-        <ShareIntentProvider>
-          <StatusBar style="dark" />
-          <Stack
-            screenOptions={{
-              headerShown: false,
-              contentStyle: { backgroundColor: "#f9f8ef" },
-            }}
-          />
-        </ShareIntentProvider>
-      </MobileWalletProvider>
-    </QueryClientProvider>
+  const content = (
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: "#f9f8ef" },
+        }}
+      />
+    </>
   );
+  return Providers ? <Providers>{content}</Providers> : content;
 }

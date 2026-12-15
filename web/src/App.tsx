@@ -208,6 +208,16 @@ export default function App() {
       <footer className="wrap">
         <b>GeckoLens</b>
         <span>
+          Built by{" "}
+          <a
+            href="https://x.com/ibrahimijai"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            ibrahimijai
+          </a>
+        </span>
+        <span>
           Market data by <a href="https://www.coingecko.com/">CoinGecko ↗</a>
         </span>
       </footer>
