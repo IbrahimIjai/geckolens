@@ -14,6 +14,8 @@ import (
 	"io"
 	"log"
 	"math"
+	"math/big"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -63,6 +65,19 @@ type cgPool struct {
 			} `json:"data"`
 		} `json:"quote_token"`
 	} `json:"relationships"`
+}
+
+func validAddress(s string) bool {
+	if !address.MatchString(s) {
+		return false
+	}
+	const alphabet = "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"
+	var value big.Int
+	for _, ch := range s {
+		value.Mul(&value, big.NewInt(58))
+		value.Add(&value, big.NewInt(int64(strings.IndexRune(alphabet, ch))))
+	}
+	return len(s)-len(strings.TrimLeft(s, "1"))+len(value.Bytes()) == 32
 }
 
 func normalize(p cgPool) pool {
@@ -140,7 +155,7 @@ func search(w http.ResponseWriter, r *http.Request) {
 	result := []pool{}
 	for _, p := range data.Data {
 		n := normalize(p)
-		if address.MatchString(n.Address) {
+		if validAddress(n.Address) && validAddress(n.Base) && validAddress(n.Quote) {
 			result = append(result, n)
 		}
 	}
@@ -166,6 +181,19 @@ type result struct {
 	StartCandle int64       `json:"startCandle,omitempty"`
 	EndCandle   int64       `json:"endCandle,omitempty"`
 	Candles     [][]float64 `json:"candles,omitempty"`
+}
+
+type candleResponse struct {
+	Data struct {
+		Attributes struct {
+			List [][]float64 `json:"ohlcv_list"`
+		} `json:"attributes"`
+	} `json:"data"`
+	Meta struct {
+		Base struct {
+			Address string `json:"address"`
+		} `json:"base"`
+	} `json:"meta"`
 }
 
 func closeAt(c [][]float64, t int64) (float64, int64, bool) {
@@ -202,10 +230,19 @@ func decide(got, want, tol float64, op string) string {
 	return "Contradicted"
 }
 func verify(w http.ResponseWriter, r *http.Request) {
-	var c claim
+	var input struct {
+		claim
+		Amount *float64 `json:"claimed"`
+	}
 	d := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8192))
 	d.DisallowUnknownFields()
-	if d.Decode(&c) != nil || !address.MatchString(c.Pool) || !address.MatchString(c.Mint) || math.IsNaN(c.Claimed) || math.IsInf(c.Claimed, 0) || (c.Operator != "approx" && c.Operator != "at_least" && c.Operator != "at_most") {
+	if d.Decode(&input) != nil || d.Decode(new(any)) != io.EOF || input.Amount == nil {
+		fail(w, 400, "a numeric claim is required")
+		return
+	}
+	c := input.claim
+	c.Claimed = *input.Amount
+	if !validAddress(c.Pool) || !validAddress(c.Mint) || (c.Kind != "price_change_pct" && c.Kind != "liquidity_usd") || (c.Kind == "liquidity_usd" && c.Claimed < 0) || (c.Operator != "approx" && c.Operator != "at_least" && c.Operator != "at_most") {
 		fail(w, 400, "invalid claim or pool/mint")
 		return
 	}
@@ -241,8 +278,8 @@ func verify(w http.ResponseWriter, r *http.Request) {
 			out.Note = "Current pool liquidity cannot verify a historical liquidity claim."
 			break
 		}
-		var v float64
-		if _, e := fmt.Sscan(n.Liquidity, &v); e != nil || v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
+		v, e := strconv.ParseFloat(n.Liquidity, 64)
+		if e != nil || v < 0 || math.IsNaN(v) || math.IsInf(v, 0) {
 			out.Note = "Liquidity unavailable."
 			break
 		}
@@ -254,16 +291,15 @@ func verify(w http.ResponseWriter, r *http.Request) {
 		if c.Mint == n.Quote {
 			side = "quote"
 		}
-		var v struct {
-			Data struct {
-				Attributes struct {
-					List [][]float64 `json:"ohlcv_list"`
-				} `json:"attributes"`
-			} `json:"data"`
-		}
+		var v candleResponse
 		q := url.Values{"aggregate": {"1"}, "limit": {"200"}, "before_timestamp": {fmt.Sprint(c.End)}, "currency": {"usd"}, "token": {side}}
 		if e := cg(r.Context(), path+"/ohlcv/hour", q, &v); e != nil {
 			fail(w, 502, e)
+			return
+		}
+		// CoinGecko puts the requested token first even for token=quote.
+		if v.Meta.Base.Address != c.Mint {
+			fail(w, 502, "Candle token identity could not be confirmed")
 			return
 		}
 		rows := v.Data.Attributes.List
@@ -367,7 +403,28 @@ func handler() http.Handler {
 	mux.HandleFunc("GET /v1/search", search)
 	mux.HandleFunc("POST /v1/verify", verify)
 	mux.HandleFunc("POST /v1/signature/verify", checkSignature)
-	return mux
+	// Limit by transport peer. Do not trust client-supplied forwarding headers.
+	var mu sync.Mutex
+	counts := map[string]int{}
+	reset := time.Now().Add(time.Minute)
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/health" {
+			host, _, _ := net.SplitHostPort(r.RemoteAddr)
+			mu.Lock()
+			if time.Now().After(reset) {
+				counts = map[string]int{}
+				reset = time.Now().Add(time.Minute)
+			}
+			counts[host]++
+			limited := counts[host] > 60
+			mu.Unlock()
+			if limited {
+				fail(w, 429, "Rate limit exceeded. Retry in one minute.")
+				return
+			}
+		}
+		mux.ServeHTTP(w, r)
+	})
 }
 func main() {
 	loadEnv()

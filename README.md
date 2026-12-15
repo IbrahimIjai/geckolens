@@ -16,7 +16,7 @@ geckolens/
 └── README.md
 ```
 
-The folder convention follows [Pocket](https://github.com/IbrahimIjai/pocket-app), with a server workspace added. This is newly authored code, not a clone of Pocket or the official Solana Mobile starter.
+The folder convention follows [Pocket](https://github.com/IbrahimIjai/pocket-app), with a server workspace added. The original GeckoLens screens and services predate the official starter migration. See the migration details below.
 
 ## Run locally
 
@@ -49,7 +49,7 @@ bunx expo run:android
 bun run web
 ```
 
-The Android emulator uses `http://10.0.2.2:8080`; a real phone uses your computer's LAN IP or `adb reverse tcp:8080 tcp:8080` with `http://127.0.0.1:8080`. For release, set `EXPO_PUBLIC_API_URL` to your HTTPS API and `EXPO_PUBLIC_APP_URL` to your public landing URL. Remove `usesCleartextTraffic` from Expo config for release. The web site accepts `VITE_APK_URL` at build time to enable its APK download link.
+The Android emulator uses `http://10.0.2.2:8080`; a real phone uses your computer's LAN IP or `adb reverse tcp:8080 tcp:8080` with `http://127.0.0.1:8080`. For release, set `EXPO_PUBLIC_API_URL` to your HTTPS API and `EXPO_PUBLIC_APP_URL` to your public landing URL. Release builds disable cleartext and require HTTPS. The web site accepts `VITE_APK_URL` at build time to enable its APK download link.
 
 ## How it works
 
@@ -58,6 +58,16 @@ The Android emulator uses `http://10.0.2.2:8080`; a real phone uses your compute
 3. Enter the claim, comparator, hours and original timestamp (blank means now). The Go API fetches data and emits a verdict with explicit scope and sources.
 4. Sign the report hash using a compatible Solana Mobile Wallet Adapter wallet on devnet. This is an off-chain message signature, not a transaction or proof of market correctness.
 5. Save the latest report on the device or share the evidence JSON.
+
+## How CoinGecko API is used
+
+The Go server searches Solana pools, checks pool membership, reads USD reserves and requests hourly USD OHLCV for the selected base or quote. The API key stays on the server. Reports include the selected addresses, source link and accepted candle close times. The check time is server time. Pool snapshots can be cached for 45 seconds.
+
+## How Solana Mobile is used
+
+The original app was independently authored. During release preparation we generated the [official Expo Web3.js Minimal starter](https://github.com/solana-mobile/templates/tree/main/mobile/expo-web3js-minimal) using Solana Mobile CLI 0.7.0 and integrated its entry point, crypto polyfill, Metro configuration and wallet provider into the existing Bun workspace. The provider uses a single devnet connection. We kept Expo 54 for share-intent compatibility instead of adopting the template’s Expo 58. The [track](https://superteam.fun/earn/listing/long-tail-seeker-mobile-apps-with-coingecko-data) requires starting from a template. Eligibility after migration remains unconfirmed.
+
+The connect and sign actions use Mobile Wallet Adapter through Wallet UI. The server verifies Ed25519 over the UTF-8 string `GeckoLens report SHA-256: ` followed by the lowercase report digest. Anyone checking shared evidence should recompute the SHA-256 of the exact canonical string and verify the signature. Signing only attests to that digest.
 
 ## API
 
@@ -76,15 +86,15 @@ cd mobile-app
 bunx eas-cli build --platform android --profile preview
 ```
 
-Alternatively build a release APK with Android Gradle and your own signing setup. Deploy the Go service from `server/Dockerfile` and the web workspace on Vercel. Keep the API key server-side; configure public rate limits before sharing the service.
+Alternatively build a release APK with Android Gradle and your own signing setup. Deploy the Go service from `server/Dockerfile` and the web workspace on Vercel. Keep the API key server-side; The server allows 60 requests per minute per direct peer, excluding health checks. Behind a shared reverse proxy, configure per-client limits at the edge and account for the shared upstream quota.
 
-**Release gates:** port the app into / verify it against the required official [Solana Mobile starter](https://templates.solanamobile.com/) if mandated by the track; confirm SDK compatibility, Android cold/warm share flows, wallet authorization and message signing with Fake Wallet or a real wallet, live provider responses, signed release APK and the landing download link. If judges require a transaction rather than a message signature, add an explicitly approved devnet Memo transaction of the report hash. Never publish raw screenshot contents onchain.
+**Release gates:** confirm starter eligibility and native compatibility, Android cold/warm share flows, wallet authorization and message signing with Fake Wallet or a real wallet, live provider responses, signed release APK and the landing download link. If judges require a transaction rather than a message signature, add an explicitly approved devnet Memo transaction of the report hash. Never publish raw screenshot contents onchain.
 
-Demo: share a screenshot of a real, timestamped claim; select a confirmed mint/pool; inspect observed values and timestamps; sign and share the evidence. Do not present the landing's fictional example as live data.
+Demo: share a screenshot of a real, timestamped claim; select a confirmed mint/pool; inspect observed values and timestamps; sign and share the evidence.
 
 ## Validation status
 
-Go unit tests executed successfully in the authoring environment. Bun, Rust and Android tooling were unavailable here; mobile and web builds and live CoinGecko requests have not been executed. Dependency resolution, integration checks, APK creation and deployment remain. No secrets, binaries, or fabricated live market results are included.
+Chrome rendered the production landing page. Local Go tests, race checks, vet, Bun tests, TypeScript, the landing production build, Expo dependency checks, Android prebuild and Metro export passed. Authenticated Analyst smoke tests passed against the local Go API for SOL/USDC pool search, liquidity, report integrity and base and quote returns. Offline tests use mocked responses and recorded CoinGecko payloads in `server/testdata/pro`. Production requires its own server environment configuration. The signed APK, device tests and public deployment remain unverified.
 
 Docs: [CoinGecko API](https://docs.coingecko.com/) · [Pool OHLCV](https://docs.coingecko.com/reference/pool-ohlcv-contract-address) · [Solana Mobile](https://docs.solanamobile.com/) · [OCR kit](https://github.com/ManojKanth/expo-ocr-kit) · [Share intent](https://github.com/achorein/expo-share-intent).
 

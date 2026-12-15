@@ -29,3 +29,26 @@ func TestValidation(t *testing.T) {
 		t.Fatal(w.Code)
 	}
 }
+
+func TestNegativeReturns(t *testing.T) {
+	if decide(-25, -20, 5, "approx") != "Supported" || decide(-25.01, -20, 5, "approx") != "Contradicted" || decide(-25, -20, 0, "at_most") != "Supported" {
+		t.Fatal("negative comparison")
+	}
+}
+func TestAddressLength(t *testing.T) {
+	for _, s := range []string{strings.Repeat("A", 32), strings.Repeat("z", 44), strings.Repeat("0", 43)} {
+		if validAddress(s) {
+			t.Fatal(s)
+		}
+	}
+}
+func TestRateLimit(t *testing.T) {
+	h := handler()
+	for i := 0; i <= 60; i++ {
+		w := httptest.NewRecorder()
+		h.ServeHTTP(w, httptest.NewRequest("GET", "/v1/search", nil))
+		if (w.Code == 429) != (i == 60) {
+			t.Fatal(i, w.Code)
+		}
+	}
+}

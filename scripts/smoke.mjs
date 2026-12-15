@@ -8,3 +8,14 @@ const pools=await request('/v1/search?q=SOL');assert(Array.isArray(pools)&&pools
 const input={pool:p.address,mint:p.base,kind:'liquidity_usd',claimed:0,end:0,hours:24,operator:'at_least'};
 const result=await request('/v1/verify',input);assert.equal(result.report.verdict,'Supported');assert(Number.isFinite(result.report.observed));assert.equal(createHash('sha256').update(result.canonical).digest('hex'),result.sha256);console.log('PASS live liquidity and report integrity');
 const historical=await request('/v1/verify',{...input,kind:'price_change_pct',claimed:0,operator:'approx'});assert(Number.isFinite(historical.report.observed),'No complete historical price boundaries; choose another pool');console.log('PASS live historical verification',historical.report.observed);
+assert.equal(historical.report.claim.mint,p.base);
+assert(p.quote && p.quote!==p.base);
+const quote=await request('/v1/verify',{...historical.report.claim,mint:p.quote});
+assert.equal(quote.report.claim.mint,p.quote);
+assert(Number.isFinite(quote.report.observed));
+for(const {report} of [historical,quote]){
+ assert(report.startCandle<report.endCandle && report.endCandle<=report.claim.end);
+ assert(report.claim.end-report.endCandle<=3600);
+ assert(report.startCandle<=report.claim.end-86400 && report.startCandle>=report.claim.end-90000);
+}
+console.log('PASS quote verification',quote.report.observed);

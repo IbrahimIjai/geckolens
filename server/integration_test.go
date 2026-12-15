@@ -22,10 +22,11 @@ func TestHTTPWorkflow(t *testing.T) {
 	t.Setenv("CG_API_KEY", "fixture-only")
 	t.Setenv("CG_PLAN", "demo")
 	mint := "So11111111111111111111111111111111111111112"
-	pool := strings.Repeat("A", 32)
-	quote := strings.Repeat("B", 32)
+	pool := strings.Repeat("A", 43)
+	quote := strings.Repeat("B", 43)
 	end := time.Now().Unix()/3600*3600 - 3600
 	metadata := fmt.Sprintf(`{"attributes":{"address":%q,"name":"TEST / USDC","reserve_in_usd":"124000","base_token_price_usd":"2"},"relationships":{"base_token":{"data":{"id":%q}},"quote_token":{"data":{"id":%q}}}}`, pool, "solana_"+mint, "solana_"+quote)
+	var sides []string
 	old := httpClient
 	defer func() { httpClient = old }()
 	cache.Lock()
@@ -39,9 +40,14 @@ func TestHTTPWorkflow(t *testing.T) {
 		status := 200
 		switch {
 		case strings.HasSuffix(r.URL.Path, "/search/pools"):
-			data = `{"data":[` + metadata + `]}`
+			data = `{"data":[` + metadata + "," + strings.Replace(metadata, pool, strings.Repeat("C", 43), 1) + `]}`
 		case strings.HasSuffix(r.URL.Path, "/ohlcv/hour"):
-			data = fmt.Sprintf(`{"data":{"attributes":{"ohlcv_list":[[%d,2,2,2,2,1],[%d,1,1,1,1,1],[%d,99,99,99,99,1]]}}}`, end-3600, end-25*3600, end)
+			sides = append(sides, r.URL.Query().Get("token"))
+			selected := mint
+			if r.URL.Query().Get("token") == "quote" {
+				selected = quote
+			}
+			data = fmt.Sprintf(`{"meta":{"base":{"address":%q}},"data":{"attributes":{"ohlcv_list":[[%d,2,2,2,2,1],[%d,1,1,1,1,1],[%d,99,99,99,99,1]]}}}`, selected, end-3600, end-25*3600, end)
 		case strings.HasSuffix(r.URL.Path, "/pools/"+pool):
 			data = `{"data":` + metadata + `}`
 		default:
@@ -61,7 +67,7 @@ func TestHTTPWorkflow(t *testing.T) {
 		t.Fatal(w.Body.String())
 	}
 	w = call("GET", "/v1/search?q=SOL", "")
-	if w.Code != 200 || !strings.Contains(w.Body.String(), mint) {
+	if w.Code != 200 || strings.Count(w.Body.String(), mint) != 2 {
 		t.Fatal(w.Body.String())
 	}
 	w = call("POST", "/v1/verify", fmt.Sprintf(`{"pool":%q,"mint":%q,"kind":"price_change_pct","claimed":100,"end":%d,"hours":24,"operator":"approx"}`, pool, mint, end))
@@ -106,5 +112,18 @@ func TestHTTPWorkflow(t *testing.T) {
 	w = call("POST", "/v1/verify", fmt.Sprintf(`{"pool":%q,"mint":%q,"kind":"liquidity_usd","claimed":100000,"end":0,"hours":24,"operator":"at_least"}`, pool, mint))
 	if !strings.Contains(w.Body.String(), `Supported`) {
 		t.Fatal(w.Body.String())
+	}
+
+	for _, amount := range []string{"null", "0"} {
+		w = call("POST", "/v1/verify", fmt.Sprintf(`{"pool":%q,"mint":%q,"kind":"price_change_pct","claimed":%s,"end":%d,"hours":48,"operator":"approx"}`, pool, quote, amount, end))
+		if amount == "null" && w.Code != 400 {
+			t.Fatal("null interpreted as zero")
+		}
+		if amount == "0" && !strings.Contains(w.Body.String(), "Insufficient evidence") {
+			t.Fatal(w.Body.String())
+		}
+	}
+	if strings.Join(sides, ",") != "base,quote" {
+		t.Fatal(sides)
 	}
 }
